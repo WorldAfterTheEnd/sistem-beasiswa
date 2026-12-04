@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteRule ^api/v1/pengajuan/?$ api.php [QSA,L]
+RewriteRule ^api/v1/pengajuan/([0-9]+)/?$ api.php [QSA,L]

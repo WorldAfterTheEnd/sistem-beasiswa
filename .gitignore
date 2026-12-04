@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/.phpunit.cache/
+/.php-cs-fixer.cache/
+/coverage/
+/build/
+/src/main/public/uploads/*
+!src/main/public/uploads/.gitkeep
+!src/main/public/uploads/.htaccess
+*.log
+.DS_Store

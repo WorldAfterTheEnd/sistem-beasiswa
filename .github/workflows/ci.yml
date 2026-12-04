@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main, 'feature/**']
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer lint
+
+  unit-test:
+    name: Unit Test
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: mkdir -p build
+      - run: vendor/bin/phpunit --configuration phpunit.xml --log-junit build/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-report
+          path: build/junit.xml
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    needs: unit-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php -l src/main/public/api.php
+      - run: mkdir -p build && cp -R src configs scripts docs build/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: build/
+
+  package:
+    name: Package
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: mkdir -p build && zip -qr build/pengajuan-beasiswa.zip src configs scripts docs .github composer.json composer.lock .env.example README.md CHANGELOG.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pengajuan-beasiswa-package
+          path: build/pengajuan-beasiswa.zip
